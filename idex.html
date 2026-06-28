@@ -1,0 +1,207 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>สงครามเวลา War of time</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background-color: #0f172a;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        .bg-pattern {
+            background-image: radial-gradient(#334155 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        /* แอนิเมชันสำหรับตัวละครขยับทั่วไป */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-slow { animation: bounce 3.5s infinite; }
+        
+        /* แอนิเมชันตัวเลขดาเมจลอยขึ้นช้าๆ และอลังการที่สุด */
+        @keyframes floatUpGrand {
+            0% { opacity: 0; transform: translate(-50%, 20px) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, 0) scale(1.8); }
+            45% { transform: translate(-50%, -10px) scale(1.9); }
+            100% { opacity: 0; transform: translate(-50%, -150px) scale(1); }
+        }
+        .floating-damage-grand {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            color: #ef4444;
+            font-weight: 900;
+            font-size: 4rem;
+            text-shadow: 4px 4px 0 #fff, -4px -4px 0 #fff, 4px -4px 0 #fff, -4px 4px 0 #fff, 0 15px 25px rgba(0,0,0,0.6);
+            animation: floatUpGrand 2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* แอนิเมชันไฟกระพริบเตือนเมื่อนาทีเกิน 60 */
+        @keyframes flashWarning {
+            0%, 100% { background-color: rgba(240, 249, 255, 0.95); border-color: #ef4444; box-shadow: inset 0 0 20px rgba(239,68,68,0.2); }
+            50% { background-color: rgba(254, 242, 242, 0.95); border-color: #fca5a5; box-shadow: inset 0 0 30px rgba(239,68,68,0.5); }
+        }
+        .warning-flash { animation: flashWarning 0.8s infinite; }
+        .text-warning { color: #ef4444 !important; }
+
+        /* ซ่อนลูกศรใน input number */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        /* Modal แอนิเมชัน */
+        .modal-enter { animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes modalPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* หน้าจอสั่นสะเทือนแบบอลังการเมื่อโดนโจมตี */
+        @keyframes shakeHeavy {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-10px, -7px) rotate(-2deg); }
+            20% { transform: translate(10px, 7px) rotate(2deg); }
+            30% { transform: translate(-12px, 10px) rotate(-3deg); }
+            40% { transform: translate(12px, -10px) rotate(3deg); }
+            50% { transform: translate(-14px, -4px) rotate(-1deg); }
+            60% { transform: translate(14px, 4px) rotate(1deg); }
+            70% { transform: translate(-7px, 10px) rotate(-1.5deg); }
+            80% { transform: translate(7px, -10px) rotate(1.5deg); }
+            90% { transform: translate(-3px, -4px) rotate(-0.5deg); }
+        }
+        .animate-shake-heavy { animation: shakeHeavy 1.4s ease-in-out both; }
+
+        /* อนิเมชันเลื่อนเข้าหากันตอนเริ่มปะทะ Versus */
+        @keyframes slideInP1 {
+            0% { transform: translateX(-150%) scale(0.7); opacity: 0; }
+            100% { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        @keyframes slideInP2 {
+            0% { transform: translateX(150%) scale(0.7); opacity: 0; }
+            100% { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        .animate-slide-p1 { animation: slideInP1 1.2s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+        .animate-slide-p2 { animation: slideInP2 1.2s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+
+        /* อนิเมชันการชาร์จสะสมพลังคาถา */
+        @keyframes chargeIntro {
+            0% { transform: scale(1); filter: drop-shadow(0 0 5px var(--glow-color)); }
+            50% { transform: scale(1.25) rotate(var(--rot-dir)); filter: drop-shadow(0 0 35px var(--glow-color)) brightness(1.3); }
+            100% { transform: scale(1.15) rotate(0deg); filter: drop-shadow(0 0 45px var(--glow-color)) brightness(1.2); }
+        }
+        .animate-charge-intro-p1 { --rot-dir: -12deg; animation: chargeIntro 1.2s ease-in-out infinite alternate; }
+        .animate-charge-intro-p2 { --rot-dir: 12deg; animation: chargeIntro 1.2s ease-in-out infinite alternate; }
+
+        /* อนิเมชันพุ่งกระแทกชนกันตรงกลาง */
+        @keyframes lungeClashP1 {
+            0% { transform: translateX(0) scale(1.15); }
+            40% { transform: translateX(-40px) scale(1.1); }
+            100% { transform: translateX(260px) scale(1.4) rotate(20deg); }
+        }
+        @keyframes clashRecoverP1 {
+            0% { transform: translateX(250px) scale(1.4); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        @keyframes lungeClashP2 {
+            0% { transform: translateX(0) scale(1.15); }
+            40% { transform: translateX(40px) scale(1.1); }
+            100% { transform: translateX(-260px) scale(1.4) rotate(-20deg); }
+        }
+        @keyframes clashRecoverP2 {
+            0% { transform: translateX(-250px) scale(1.4); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        .animate-lunge-p1 { animation: lungeClashP1 0.6s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards; }
+        .animate-recover-p1 { animation: clashRecoverP1 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-lunge-p2 { animation: lungeClashP2 0.6s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards; }
+        .animate-recover-p2 { animation: clashRecoverP2 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* อนิเมชันชาร์จพลังของผู้กล้าฉากเล่นเกม */
+        @keyframes chargeUp {
+            0% { transform: scale(1); filter: drop-shadow(0 0 0px var(--glow-color)); }
+            50% { transform: scale(1.3) rotate(-15deg); filter: drop-shadow(0 0 35px var(--glow-color-alt)); }
+            100% { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 45px var(--glow-color)); }
+        }
+        .animate-charge-hero { animation: chargeUp 0.8s ease-in-out forwards; }
+
+        /* อนิเมชันยิงกระสุนจากซ้ายไปขวาช้าๆ */
+        @keyframes flyLeftToRight {
+            0% { left: 15%; opacity: 0; transform: scale(0.6) rotate(0deg); }
+            15% { opacity: 1; transform: scale(1.8) rotate(45deg); }
+            85% { opacity: 1; transform: scale(2) rotate(315deg); }
+            100% { left: 80%; opacity: 0; transform: scale(1.2) rotate(360deg); }
+        }
+        .projectile-l-to-r { animation: flyLeftToRight 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+        /* อนิเมชันยิงกระสุนจากขวาไปซ้ายช้าๆ */
+        @keyframes flyRightToLeft {
+            0% { left: 80%; opacity: 0; transform: scale(0.6) rotate(360deg); }
+            15% { opacity: 1; transform: scale(1.8) rotate(315deg); }
+            85% { opacity: 1; transform: scale(2) rotate(45deg); }
+            100% { left: 15%; opacity: 0; transform: scale(1.2) rotate(0deg); }
+        }
+        .projectile-r-to-l { animation: flyRightToLeft 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+        /* เอฟเฟคแสงระเบิดทั่วหน้าจอเมื่อเกิดการปะทะ */
+        @keyframes flashWhite {
+            0% { opacity: 0; }
+            15% { opacity: 0.7; }
+            100% { opacity: 0; }
+        }
+        .flash-overlay {
+            position: absolute;
+            inset: 0;
+            background-color: #fff;
+            mix-blend-mode: overlay;
+            z-index: 99;
+            pointer-events: none;
+            animation: flashWhite 0.8s ease-out forwards;
+        }
+
+        /* ตัวละครกระพริบเมื่อบาดเจ็บ */
+        @keyframes damageFlash {
+            0%, 100% { filter: brightness(1) drop-shadow(0 0 0 rgba(239,68,68,0)); transform: scale(1); }
+            50% { filter: brightness(1.6) drop-shadow(0 0 25px rgba(239,68,68,1)); transform: scale(1.3); }
+        }
+        .animate-damage-flash { animation: damageFlash 0.6s ease-out; }
+
+        /* วงแหวนระเบิดสุดอลังการบนตัวละคร */
+        @keyframes explodeGrand {
+            0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; filter: brightness(1.8); }
+            45% { transform: translate(-50%, -50%) scale(2.8); opacity: 1; filter: brightness(1.4) drop-shadow(0 0 25px var(--glow-color)); }
+            75% { transform: translate(-50%, -50%) scale(3.5); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(4.2); opacity: 0; filter: blur(6px); }
+        }
+        .hit-effect-grand {
+            position: absolute;
+            font-size: 8rem;
+            animation: explodeGrand 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            pointer-events: none;
+            z-index: 100;
+            left: 50%;
+            top: 50%;
+        }
+
+        /* แอนิเมชันสำหรับหน้า Intro */
+        @keyframes introCinematic {
+            0% { opacity: 0; transform: scale(0.95); filter: blur(4px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+        .animate-intro-content { animation: introCinematic 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+
+        /* หมุนฟันเฟืองเวลา */
+        @keyframes rotateCW {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes rotateCCW {
+            0% { transform: rotate(360d
